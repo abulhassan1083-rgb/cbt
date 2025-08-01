@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>ABUL's PDF Simulation</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Radiant Dusk Theme */
+
+:root {
+    --bg-start: #1A0D3B; /* Deep Indigo */
+    --bg-end: #3A0F42;   /* Dark Plum */
+    --card-bg: #280F4A;  /* Darker Purple for cards */
+    --border-color: #552B75; /* A subtle border */
+    --text-light: #E0E0E0;   /* Light grey for most text */
+    --text-accent: #B0B0B0; /* Slightly darker for secondary text */
+    --primary-accent: #37D6C4; /* Vibrant Teal/Aqua */
+    --primary-accent-dark: #29A89A; /* Darker teal for hover */
+    --warning-color: #FF8C42; /* Soft Glowing Orange (Timer) */
+    --success-color: #4CAF50; /* Green for answered - kept standard for clarity */
+    --marked-color: #FFD700; /* Gold for marked - slightly adjusted */
+    --skipped-color: #6c757d; /* Grey for skipped - kept standard */
+    --input-bg: #3A1F5E; /* Darker purple for inputs */
+    --input-border: #6B4E90; /* Input border */
+}
+
+body {
+    font-family: 'Poppins', sans-serif; /* Modern, clean font */
+    margin: 0;
+    background: radial-gradient(circle at top left, var(--bg-start) 0%, var(--bg-end) 100%);
+    background-attachment: fixed; /* Ensures gradient fills whole screen */
+    color: var(--text-light);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh; /* Ensure body takes full viewport height */
+}
+
+header {
+    background: linear-gradient(90deg, #3A0F42 0%, #1A0D3B 100%); /* Gradient header */
+    color: var(--text-light);
+    padding: 20px;
+    text-align: center;
+    border-bottom: 2px solid var(--primary-accent); /* Accent border */
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    position: relative;
+    z-index: 10;
+}
+
+header h2 {
+    font-family: 'Montserrat', sans-serif; /* More prominent font for title */
+    font-weight: 600;
+    font-size: 2.2em;
+    margin-bottom: 5px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px rgba(55, 214, 196, 0.5); /* Subtle glow */
+}
+
+header div {
+    font-size: 0.95em;
+    color: var(--text-accent);
+}
+
+#timer {
+    font-weight: 600;
+    color: var(--warning-color); /* Soft glowing orange */
+    margin-top: 10px;
+    font-size: 1.1em;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 8px rgba(255, 140, 66, 0.6); /* Glow for timer */
+}
+
+/* Input Sections - Card like appearance */
+.input-section {
+    background: var(--card-bg);
+    padding: 20px 30px;
+    margin: 20px auto; /* Center the input sections */
+    border-radius: 12px; /* More rounded corners */
+    border: 1px solid var(--border-color);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    width: 90%; /* Adjust width as needed */
+    max-width: 800px; /* Max width for readability */
+    box-sizing: border-box; /* Include padding in width */
+    position: relative; /* For z-index to overlay background */
+    z-index: 5;
+}
+
+.input-section label {
+    font-weight: 600;
+    font-size: 1.1em;
+    color: var(--primary-accent); /* Accent color for labels */
+    display: block; /* Make label take full width */
+    margin-bottom: 10px;
+}
+
+.input-section input[type="file"] {
+    width: 100%;
+    padding: 12px;
+    background: var(--input-bg);
+    color: var(--text-light);
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Poppins', sans-serif;
+}
+
+.input-section input[type="file"]::file-selector-button {
+    background: var(--primary-accent);
+    color: white;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-right: 15px;
+    transition: background 0.3s ease, transform 0.2s ease;
+}
+
+.input-section input[type="file"]::file-selector-button:hover {
+    background: var(--primary-accent-dark);
+    transform: translateY(-2px);
+}
+
+.input-section div i {
+    font-size: 0.85em;
+    color: var(--text-accent);
+    display: block; /* Ensures it's on its own line */
+    margin-top: 5px;
+}
+
+textarea {
+    width: 100%;
+    height: 180px; /* Slightly shorter for better use of space */
+    background: var(--input-bg);
+    color: var(--text-light);
+    border: 1px solid var(--input-border);
+    padding: 15px;
+    font-family: 'Fira Code', 'Monaco', monospace; /* Monospaced for code-like input */
+    margin-top: 10px;
+    resize: vertical;
+    display: block;
+    border-radius: 8px;
+    box-sizing: border-box; /* Include padding in width */
+    font-size: 0.95em;
+}
+
+#parse-button-container {
+    padding: 10px 0 30px; /* More padding at bottom */
+    background: transparent; /* Make it blend with background */
+    text-align: center;
+    position: relative;
+    z-index: 5;
+}
+
+.count-display {
+    font-size: 0.9em;
+    color: var(--text-accent);
+    margin-left: 10px;
+    font-weight: 400;
+}
+
+/* Action Buttons */
+button.action {
+    padding: 12px 25px;
+    margin: 10px 10px 10px 0;
+    background: var(--primary-accent);
+    color: var(--card-bg); /* Dark text on light button */
+    border: none;
+    cursor: pointer;
+    border-radius: 25px; /* Pill shape */
+    font-weight: 600;
+    font-size: 1em;
+    letter-spacing: 0.5px;
+    transition: background 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+button.action:hover {
+    background: var(--primary-accent-dark);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(55, 214, 196, 0.4); /* Glow on hover */
+}
+
+/* Exam Container */
+#exam-container {
+    display: flex;
+    flex: 1; /* Makes it take available height */
+    height: auto; /* Adjust height dynamically */
+    min-height: 450px; /* Minimum height for exam area */
+    margin: 0 20px 20px; /* Margin from sides and bottom */
+    background: var(--card-bg);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    overflow: hidden; /* For palette and question area */
+}
+
+/* Question Palette */
+#palette {
+    width: 25%; /* Slightly wider palette */
+    background: rgba(40, 15, 74, 0.8); /* Slightly transparent for depth */
+    padding: 15px;
+    border-right: 1px solid var(--border-color);
+    overflow-y: auto;
+    display: flex; /* Flex for buttons */
+    flex-wrap: wrap; /* Wrap buttons */
+    align-content: flex-start; /* Align content to top */
+    gap: 8px; /* Space between buttons */
+}
+
+#palette button {
+    width: 45px; /* Slightly larger buttons */
+    height: 45px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--text-light);
+    cursor: pointer;
+    border-radius: 8px; /* More distinct button shape */
+    font-weight: 600;
+    font-size: 0.95em;
+    transition: background 0.2s ease, transform 0.1s ease;
+}
+
+#palette button:hover {
+    background: var(--primary-accent-dark);
+    color: white;
+    transform: scale(1.05);
+}
+
+#palette button[style*="background: rgb(76, 175, 80)"], /* Target green for answered */
+#palette button.answered { /* Ensure class override if needed */
+    background: var(--success-color) !important;
+    color: white;
+    border-color: var(--success-color);
+}
+#palette button[style*="background: rgb(255, 235, 59)"], /* Target yellow for marked */
+#palette button.marked { /* Ensure class override if needed */
+    background: var(--marked-color) !important;
+    color: var(--card-bg); /* Dark text on yellow */
+    border-color: var(--marked-color);
+}
+#palette button[style*="background: rgb(51, 51, 51)"] { /* Default grey buttons for unseen/skipped */
+    background: var(--input-bg) !important; /* Use new default grey */
+    border-color: var(--input-border) !important;
+}
+
+
+/* Question Area */
+#question-area {
+    flex: 1;
+    padding: 25px;
+    background: transparent; /* Blends with exam container background */
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+#question-text {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 1.5em;
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: var(--primary-accent);
+    line-height: 1.4;
+    text-shadow: 0 0 5px rgba(55, 214, 196, 0.2);
+}
+
+#options div {
+    margin-bottom: 12px;
+    font-size: 1.1em;
+    display: flex;
+    align-items: center;
+}
+
+#options input[type='radio'] {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--primary-accent);
+    background-color: var(--input-bg);
+    outline: none;
+    cursor: pointer;
+    margin-right: 10px;
+    position: relative;
+    flex-shrink: 0; /* Prevent radio button from shrinking */
+}
+
+#options input[type='radio']:checked {
+    background-color: var(--primary-accent);
+    border-color: var(--primary-accent);
+    box-shadow: 0 0 8px rgba(55, 214, 196, 0.6); /* Glow when checked */
+}
+
+#options input[type='radio']:checked::before {
+    content: '';
+    display: block;
+    width: 10px;
+    height: 10px;
+    background-color: var(--card-bg); /* Center dot color */
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+#options div label { /* If you wrap text in label for clicks */
+    cursor: pointer;
+}
+
+/* Result Container */
+#result-container {
+    display: flex;
+    flex-direction: row; /* Horizontal layout */
+    padding: 20px;
+    gap: 25px; /* More space between sections */
+    margin: 20px auto; /* Center the result container */
+    width: 95%;
+    max-width: 1200px;
+    min-height: 600px; /* Ensure enough height for content */
+}
+
+#user-answers-summary {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--card-bg);
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+#user-answers-summary h2 {
+    font-family: 'Montserrat', sans-serif;
+    color: var(--primary-accent);
+    margin-top: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#user-answers-summary p {
+    font-size: 1em;
+    margin-bottom: 8px;
+    color: var(--text-accent);
+}
+
+#user-answers-summary .answered,
+#user-answers-summary .skipped {
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border: 1px solid; /* Add border for definition */
+}
+
+#user-answers-summary .answered {
+    background: rgba(76, 175, 80, 0.2); /* Softer background */
+    border-color: var(--success-color);
+}
+
+#user-answers-summary .skipped {
+    background: rgba(108, 117, 125, 0.2); /* Softer background */
+    border-color: var(--skipped-color);
+}
+
+#user-answers-summary b {
+    color: var(--primary-accent); /* Make question number stand out */
+}
+
+
+#pdf-viewer-container {
+    flex: 1;
+    background: var(--card-bg);
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+}
+
+#pdf-viewer-container h3 {
+    font-family: 'Montserrat', sans-serif;
+    color: var(--primary-accent);
+    margin-top: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#pdf-display-iframe {
+    width: 100%;
+    flex-grow: 1;
+    border: 1px solid var(--input-border); /* Border around iframe */
+    min-height: 300px;
+    border-radius: 8px;
+    background-color: #222; /* Fallback for no PDF */
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    #exam-container, #result-container {
+        flex-direction: column; /* Stack vertically on smaller screens */
+        height: auto;
+        min-height: unset;
+        margin: 15px auto;
+        width: 95%;
+    }
+
+    #palette {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    #question-area {
+        padding: 15px;
+    }
+
+    .input-section {
+        width: 95%;
+        padding: 15px 20px;
+    }
+
+    button.action {
+        width: calc(50% - 15px); /* Two buttons per row */
+        margin: 5px;
+    }
+
+    #options input[type='radio'] {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    header h2 {
+        font-size: 1.8em;
+    }
+    button.action {
+        width: 100%; /* Stack buttons on very small screens */
+        margin: 5px 0;
+    }
+}
+
+</style>
+<link rel="manifest" href="manifest.json">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('/service-worker.js').then(function(registration) {
+        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+      }, function(err) {
+        console.log('ServiceWorker registration failed: ', err);
+      });
+    });
+  }
+</script>
+</head>
+<body>
+<header>
+  <h2>ABUL's PDF Simulation</h2>
+  <div><span id="current-datetime"></span> | Duration: 90 minutes</div>
+  <div>This practice mode does NOT grade your answers or show correct solutions.</div>
+  <div id="timer">Time Left: 90:00</div>
+</header>
+
+<div class="input-section">
+  <label style="font-weight:bold;">1. Upload PDF with Questions:</label>
+  <input type="file" id="pdf-upload" accept="application/pdf" />
+  <div style="margin-top:8px; font-size:0.9em; color:#bbb;">
+    <i>PDF text will appear in the "Questions & Options Text" box below.</i>
+  </div>
+</div>
+
+<div class="input-section">
+  <label style="font-weight:bold;">2. Questions & Options Text (Review/Edit):</label>
+  <span id="question-count" class="count-display">(0 questions detected)</span>
+  <textarea id="pdf-text"></textarea>
+  <div style="margin-top:8px; font-size:0.9em; color:#bbb;">
+    <i>
+      **Expected Format:**<br>
+      - Each question starts with `Q.` followed by its number (e.g., `Q.1`, `Q.10`).<br>
+      - Question text can span multiple lines. Gaps (e.g., `____`) are included in question text.<br>
+      - Options are numbered (e.g., `1. Option A`, `2) Option B`).<br>
+      - **Note:** This mode does not auto-detect or use correct answers for grading.
+    </i>
+  </div>
+</div>
+
+<div id="parse-button-container">
+  <button class="action" onclick="parseAndStartExam()">3. Parse & Start Exam</button>
+</div>
+
+<div id="exam-container">
+  <div id="palette"></div>
+  <div id="question-area">
+    <h3 id="question-text"></h3>
+    <div id="options"></div>
+    <br />
+    <button class="action" id="pause-resume-button" onclick="toggleTimer()">Pause Timer</button>
+    <button class="action" onclick="markForReview()">Mark for Review</button>
+    <button class="action" onclick="clearResponse()">Clear Response</button>
+    <button class="action" onclick="saveAndNext()">Save & Next</button>
+    <button class="action" onclick="submitExam()">Submit</button>
+  </div>
+</div>
+
+<div id="result-container" style="display:none;">
+    <div id="user-answers-summary"></div>
+    <div id="pdf-viewer-container">
+        <h3>Original PDF Questions</h3>
+        <iframe id="pdf-display-iframe" frameborder="0"></iframe>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.min.js"></script>
+<script>
+  let examDuration = 90;
+
+  let questions = [{
+    q: "Upload a PDF or paste text into the 'Questions & Options Text' box above, then click 'Parse & Start Exam'.",
+    options: ["Option 1", "Option 2", "Option 3", "Option 4"],
+    originalNumber: 0 // Added originalNumber for the dummy question
+  }];
+
+  let current = 0;
+  let answers = []; // Stores the index of the user's selected option (0-based)
+  let marked = [];
+  let timeLeft = examDuration * 60;
+  let timer;
+  let uploadedPdfBlobUrl = null; // To store the URL of the uploaded PDF
+  let isTimerPaused = false; // New state variable for timer pause
+
+  const pdfUpload = document.getElementById("pdf-upload");
+  const pdfTextArea = document.getElementById("pdf-text");
+  const questionCountDisplay = document.getElementById("question-count");
+  const userAnswersSummaryDiv = document.getElementById("user-answers-summary");
+  const pdfDisplayIframe = document.getElementById("pdf-display-iframe");
+  const currentDateTimeSpan = document.getElementById("current-datetime");
+  const pauseResumeButton = document.getElementById("pause-resume-button"); // Get the new button
+
+  // Function to update the date and time display
+  function updateDateTimeDisplay() {
+    const now = new Date();
+    const dateOptions = { year: 'numeric', month: 'long', day: 'numeric' };
+    const timeOptions = { hour: '2-digit', minute: '2-digit', hour12: true };
+
+    const formattedDate = now.toLocaleDateString(undefined, dateOptions);
+    const formattedTime = now.toLocaleTimeString(undefined, timeOptions);
+
+    currentDateTimeSpan.textContent = `Date: ${formattedDate} | Time: ${formattedTime}`;
+  }
+
+
+  // Initially hide the exam container until questions are parsed
+  document.addEventListener('DOMContentLoaded', (event) => {
+    document.getElementById("exam-container").style.display = "none";
+    renderQuestion(); // Render the initial dummy question
+    updateCounts(); // Set initial counts to 0
+    updateDateTimeDisplay(); // Update date and time on load
+  });
+
+  function startTimer() {
+    if (timer) clearInterval(timer); // Clear any existing timer
+    timer = setInterval(() => {
+        if (!isTimerPaused) { // Only decrement if not paused
+            timeLeft--;
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                submitExam();
+            }
+            document.getElementById("timer").innerText =
+                "Time Left: " + Math.floor(timeLeft / 60) + ":" + ("0" + (timeLeft % 60)).slice(-2);
+        }
+    }, 1000);
+  }
+
+  function toggleTimer() {
+    isTimerPaused = !isTimerPaused;
+    if (isTimerPaused) {
+        clearInterval(timer);
+        pauseResumeButton.textContent = "Resume Timer";
+        document.getElementById("timer").style.color = "var(--text-accent)"; // Change color to indicate paused
+    } else {
+        startTimer();
+        pauseResumeButton.textContent = "Pause Timer";
+        document.getElementById("timer").style.color = "var(--warning-color)"; // Restore color
+    }
+  }
+
+  function shuffleOptions(q) {
+    // This function now only shuffles options, no need to track correct index
+    let optsWithIndex = q.options.map((opt, idx) => ({ opt, idx }));
+    optsWithIndex = optsWithIndex.sort(() => Math.random() - 0.5);
+    q.options = optsWithIndex.map(o => o.opt);
+    // Removed q.correct logic
+  }
+
+  function shuffleAll() {
+    // Before shuffling questions for the exam, store their original indices.
+    // This assumes originalNumber is already set from parsing.
+    questions.forEach((q, index) => {
+        q.currentExamIndex = index; // Store the index in the randomized exam array
+    });
+    questions = questions.sort(() => Math.random() - 0.5);
+    questions.forEach(shuffleOptions);
+  }
+
+  function initExam() {
+    current = 0;
+    answers = Array(questions.length).fill(null); // Initialize with null for no answer
+    marked = Array(questions.length).fill(false);
+    timeLeft = examDuration * 60;
+    isTimerPaused = false; // Ensure timer starts unpaused
+    pauseResumeButton.textContent = "Pause Timer"; // Reset button text
+    document.getElementById("timer").style.color = "var(--warning-color)"; // Reset timer color
+    clearInterval(timer);
+    startTimer();
+    shuffleAll();
+    renderQuestion();
+    document.getElementById("exam-container").style.display = "flex"; // Show exam container
+    document.getElementById("result-container").style.display = "none"; // Hide result container initially
+    // Hide all input sections
+    document.querySelectorAll('.input-section').forEach(section => section.style.display = 'none');
+    document.getElementById("parse-button-container").style.display = "none";
+  }
+
+  function renderPalette() {
+    let p = document.getElementById("palette");
+    p.innerHTML = "";
+    for (let i = 0; i < questions.length; i++) {
+      let btn = document.createElement("button");
+      btn.innerText = i + 1;
+      if (answers[i] != null) btn.style.background = "#4caf50"; // Green for answered
+      else if (marked[i]) btn.style.background = "#ffeb3b"; // Yellow for marked
+      else btn.style.background = "#333"; // Default grey for not visited
+      btn.onclick = () => {
+        saveCurrent();
+        current = i;
+        renderQuestion();
+      };
+      p.appendChild(btn);
+    }
+  }
+
+  function renderQuestion() {
+    document.getElementById("question-text").innerText = "Q" + (current + 1) + ". " + questions[current].q;
+    let opts = "";
+    for (let i = 0; i < questions[current].options.length; i++) {
+      let checked = answers[current] == i ? "checked" : "";
+      opts +=
+        "<div><input type='radio' name='opt' value='" + i + "' " + checked + "> " + (i + 1) + ". " + questions[current].options[i] + "</div>";
+    }
+    document.getElementById("options").innerHTML = opts;
+    renderPalette();
+  }
+
+  function saveCurrent() {
+    let val = document.querySelector('input[name="opt"]:checked');
+    answers[current] = val ? parseInt(val.value) : null;
+  }
+
+  function saveAndNext() {
+    saveCurrent();
+    if (current < questions.length - 1) current++;
+    renderQuestion();
+  }
+
+  function markForReview() {
+    marked[current] = true;
+    saveAndNext();
+  }
+
+  function clearResponse() {
+    answers[current] = null;
+    renderQuestion();
+  }
+
+  function submitExam() {
+    saveCurrent();
+    clearInterval(timer);
+
+    let answeredCount = 0;
+    let skippedCount = 0;
+
+    // Create a temporary array to store questions with their answers,
+    // then sort this array by originalNumber before displaying.
+    let questionsWithAnswers = questions.map((q, index) => ({
+        qText: q.q,
+        options: q.options,
+        originalNumber: q.originalNumber,
+        userAnswerIndex: answers[index]
+    }));
+
+    questionsWithAnswers.sort((a, b) => a.originalNumber - b.originalNumber);
+
+
+    for (let i = 0; i < questions.length; i++) {
+        // Count based on the *original* answers array, which corresponds to the shuffled order
+        // This count doesn't need to be based on the sorted list
+      if (answers[i] != null) {
+        answeredCount++;
+      } else {
+        skippedCount++;
+      }
+    }
+
+    document.getElementById("exam-container").style.display = "none";
+
+    let resContent = "<h2>Exam Summary</h2>" +
+      "<p>Total Questions: " + questions.length + "</p>" +
+      "<p>Answered: " + answeredCount + "</p>" +
+      "<p>Skipped: " + skippedCount + "</p>" +
+      "<button class='action' onclick='restartExam()'>Restart ABUL's PDF Simulation</button><hr>";
+
+    // Now iterate over the sorted `questionsWithAnswers` to display
+    questionsWithAnswers.forEach(qA => {
+        let userAns = qA.userAnswerIndex != null ? qA.options[qA.userAnswerIndex] : "(No Answer)";
+        let cls = qA.userAnswerIndex != null ? "answered" : "skipped";
+
+        resContent += "<div class='" + cls + "'><b>Q" + qA.originalNumber + ":</b> " + qA.qText + "<br>" +
+            "Your Answer: " + userAns + "</div><br>";
+    });
+
+    userAnswersSummaryDiv.innerHTML = resContent;
+    document.getElementById("result-container").style.display = "flex"; // Show the new result container
+
+    // Display the PDF if available
+    if (uploadedPdfBlobUrl) {
+        pdfDisplayIframe.src = uploadedPdfBlobUrl;
+    } else {
+        pdfDisplayIframe.style.display = 'none'; // Hide iframe if no PDF was uploaded
+        const pdfViewerContainer = document.getElementById("pdf-viewer-container");
+        pdfViewerContainer.innerHTML = '<h3>Original PDF Questions</h3><p style="color: #ccc;">No PDF uploaded for review.</p>';
+    }
+  }
+
+  function restartExam() {
+    // Clean up the Blob URL if it exists
+    if (uploadedPdfBlobUrl) {
+      URL.revokeObjectURL(uploadedPdfBlobUrl);
+      uploadedPdfBlobUrl = null;
+    }
+    location.reload();
+  }
+
+  // --- PDF.js Extract Text ---
+  pdfUpload.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.type !== "application/pdf") {
+      alert("Please upload a valid PDF file.");
+      return;
+    }
+
+    // Store the PDF file as a Blob URL for later display
+    if (uploadedPdfBlobUrl) { // Revoke previous URL if re-uploading
+        URL.revokeObjectURL(uploadedPdfBlobUrl);
+    }
+    uploadedPdfBlobUrl = URL.createObjectURL(file);
+
+
+    try {
+      pdfTextArea.value = "Extracting text from PDF, please wait...";
+      const arrayBuffer = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdf = await loadingTask.promise;
+      let fullText = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items.map(item => item.str).join("\n");
+        fullText += "\n" + pageText;
+      }
+      pdfTextArea.value = fullText.trim();
+      updateCounts(); // Update counts after PDF text is loaded
+
+      alert("PDF text extracted to 'Questions & Options Text' area. Review the text and click 'Parse & Start Exam' to begin your practice session.");
+
+    } catch (err) {
+      alert("Error reading PDF: " + err.message);
+      pdfTextArea.value = "Error extracting text: " + err.message;
+      updateCounts(); // Update counts on error too
+      // If there's an error, clear the stored PDF URL as it might be invalid
+      if (uploadedPdfBlobUrl) {
+        URL.revokeObjectURL(uploadedPdfBlobUrl);
+        uploadedPdfBlobUrl = null;
+      }
+    }
+  });
+
+  // Event listeners for real-time count updates
+  pdfTextArea.addEventListener("input", updateCounts);
+
+  function countQuestionsInText(text) {
+    if (!text) return 0;
+    const matches = text.match(/^Q\.\d+/gm);
+    return matches ? matches.length : 0;
+  }
+
+  function updateCounts() {
+    const qCount = countQuestionsInText(pdfTextArea.value);
+    questionCountDisplay.textContent = `(${qCount} questions detected)`;
+  }
+
+  // Function to orchestrate parsing from the single text area and start the exam
+  function parseAndStartExam() {
+    const questionsText = pdfTextArea.value;
+
+    if (!questionsText.trim()) {
+      alert("The 'Questions & Options Text' area is empty. Please upload a PDF or paste question text manually.");
+      return;
+    }
+
+    // Parse questions and options (no correct answer detection here)
+    let parsedQuestionsResult = parseQuestionsOnlyFromText(questionsText);
+
+    if (parsedQuestionsResult.length === 0) {
+      alert("No questions detected from the 'Questions & Options Text'. Please ensure the text follows the expected format (Q.X, numbered options).");
+      return;
+    }
+
+    questions = parsedQuestionsResult;
+
+    initExam();
+    alert(`Successfully parsed ${questions.length} questions and started ABUL's PDF Simulation!`);
+  }
+
+
+  /**
+   * Parses raw text content to extract structured question data (question and options only).
+   * It does NOT attempt to identify correct answers.
+   *
+   * @param {string} text The raw text extracted from the PDF or manually entered.
+   * @returns {Array<Object>} An array of question objects, each with 'q', 'options', and 'originalNumber'.
+   */
+  function parseQuestionsOnlyFromText(text) {
+    let questionBlocks = text.split(/(?=^Q\.\d+)/gm)
+                               .map(block => block.trim())
+                               .filter(block => block.startsWith('Q.'));
+
+    let result = [];
+
+    questionBlocks.forEach(block => {
+      let lines = block.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+      if (lines.length === 0) return;
+
+      let qText = [];
+      let options = [];
+      let inOptionsSection = false;
+      let originalQNumber = null;
+
+      let firstLineMatch = lines[0].match(/^Q\.(\d+)\s*(.*)/);
+      if (!firstLineMatch) {
+        return;
+      }
+
+      originalQNumber = parseInt(firstLineMatch[1]);
+      if (isNaN(originalQNumber)) {
+        console.warn(`Could not parse question number from line: ${lines[0]}`);
+        return;
+      }
+
+      if (firstLineMatch[2].trim().length > 0) {
+        qText.push(firstLineMatch[2].trim());
+      }
+
+      for (let j = 1; j < lines.length; j++) {
+        let line = lines[j];
+
+        // Check if this line indicates the start of the options section
+        // We're looking for numbered options (e.g., 1., 2)
+        let optMatch = line.match(/^(?:[X✔☑]?\s*)?(\d+)[\.\)]\s*(.+)/);
+
+        if (optMatch) {
+          inOptionsSection = true;
+          let optionText = optMatch[2].trim(); // The actual option text
+            // 1. Remove "Ans" or "Answer" at the beginning (e.g., "1. Ans: Option A" -> "Option A")
+            optionText = optionText.replace(/^(?:Ans|Answer)\s*[:.]?\s*/i, '');
+            // 2. Remove "Ans" or "Answer" followed by optional numbers/text at the end
+            // (e.g., "Option C Ans: 3." -> "Option C", "Option B Ans" -> "Option B")
+            optionText = optionText.replace(/\s*(?:Ans|Answer)\s*[:.]?(?:\s*\d+[\.\)]?)?\s*$/i, '').trim();
+
+          options.push(optionText);
+        } else {
+          // Only add to qText if we haven't encountered an option yet
+          if (!inOptionsSection) {
+            qText.push(line);
+          }
+          // If inOptionsSection is true and it's not a valid option line, it's ignored (like "Ans: 3. Paris")
+        }
+      }
+
+      // Add question if it has valid text, 4 options, and a question number
+      if (qText.length > 0 && options.length === 4 && originalQNumber !== null) {
+        result.push({
+          q: qText.join(' ').trim(),
+          options: options,
+          originalNumber: originalQNumber
+        });
+      } else {
+        console.warn(`Skipping question ${originalQNumber || 'unknown'} due to incomplete data (missing question text, not exactly 4 options, or missing question number).`);
+      }
+    });
+    return result;
+  }
+
+  // Initialize exam on page load with default dummy question
+  renderQuestion();
+</script>
+</body>
+</html>
